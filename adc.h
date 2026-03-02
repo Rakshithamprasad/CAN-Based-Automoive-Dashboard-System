@@ -12,7 +12,7 @@
 #define CHANNEL8		0x08
 #define CHANNEL9		0x09
 #define CHANNEL10		0x0A
-char rpm_str[5];
+
 void init_adc(void);
 unsigned short read_adc(unsigned char channel);
 

@@ -1,63 +1,34 @@
-#define _XTAL_FREQ 20000000             // Define crystal frequency for delay functions
 
-#include "sensor.h"                // Include sensor-related functions like get_rpm and process_indicator
-#include "adc.h"                        // Include ADC functions
-#include "can.h"                        // Include CAN functions
-#include "MSG_ID.h"                     // Include CAN message IDs
-#include "uart.h"                       // Include UART functions
+#define _XTAL_FREQ 20000000
+#include "adc.h"
+#include "can.h"
+#include "sensor.h"
+#include "MSG_ID.h"
+#include "uart.h"
 
-// Function to initialize all peripherals
-void init_config(void) 
+void init_config(void)
 {
-    TRISB = 0x3c;                       // Set RB2?RB5 as inputs, others as outputs
-    PORTB = 0x3c;                       // Initialize PORTB with 0x3C
-    init_adc();                         // Initialize ADC
-    init_uart();                        // Initialize UART for debugging
-    init_can();                         // Initialize CAN communication
-    init_digital_keypad();             // Initialize digital keypad for indicator inputs
+    init_adc();                  // Initialize Analog-to-Digital Converter
+    init_uart();                 // Initialize UART for serial communication
+    init_digital_keypad();       // Initialize digital keypad (gear position input)
+    init_can();                  // Initialize CAN module
 }
 
-int main() 
+int main()
 {
-    init_config();                      // Call peripheral initialization
+    init_config();               // Call the init_config function to set up all peripherals
 
-    while (1) 
-    {                         // Infinite loop
-        unsigned int rpm = get_rpm();   // Get current RPM from sensor
-        can_transmit(RPM_MSG_ID, rpm_str, 4);  // Transmit RPM over CAN (4-byte string)
-        __delay_ms(100);                // Delay for stability
+    while(1)                     // Infinite loop
+    {
+        unsigned short int speed = get_speed();   // Read speed value from sensor
+        can_transmit(SPEED_MSG_ID, &speed, 1);    // Transmit speed over CAN bus
+        __delay_ms(100);              // Delay to avoid flooding the bus
 
-        IndicatorStatus key = process_indicator();  // Read indicator switch status
-        static int flag1;                        // Store current indicator status
-
-        if (key == e_ind_left) 
-        {
-            flag1 = 1;                           // Left indicator ON
-        } else if (key == e_ind_right) 
-        {
-            flag1 = 2;                           // Right indicator ON
-        } else if (key == e_ind_off) 
-        {
-            flag1 = 0;                           // Indicators OFF
-        }
-
-        if (flag1 == 1) 
-        {
-            LEFT_IND_ON();                       // Turn on left indicator
-            RIGHT_IND_OFF();                     // Turn off right indicator
-        }
-        else if (flag1 == 0) 
-        {
-            LEFT_IND_OFF();                      // Turn off both indicators
-            RIGHT_IND_OFF();
-        }
-        else if (flag1 == 2) 
-        {    
-            RIGHT_IND_ON();                      // Turn on right indicator
-            LEFT_IND_OFF();                      // Turn off left indicator
-        }
-
-        can_transmit(INDICATOR_MSG_ID, &flag1, 1);  // Transmit indicator status over CAN
-        __delay_ms(100);                            // Delay before next iteration
+        unsigned char gear = get_gear_pos();               // Get current gear position
+        puts("Gear: ");                                      // Print "Gear: " to UART
+        putch(gear);                                   // Print gear value to UART
+        puts("\n\r");                             // Move to next line on UART
+        can_transmit(GEAR_MSG_ID, &gear, 1);                 // Transmit gear over CAN bus
+        __delay_ms(100);                            // Delay before next loop iteration
     }
 }

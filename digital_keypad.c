@@ -28,5 +28,5 @@ unsigned char read_digital_keypad(unsigned char detection_type)
 		return (KEY_PORT & INPUT_PINS);
 	}
 
-	return 0x0F;
+	return 0xFF;
 }

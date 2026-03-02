@@ -1,60 +1,60 @@
+#include "sensor.h"       // Include sensor header for function declarations
+#include "adc.h"               // Include ADC functions
+#include "can.h"               // Include CAN functions
+#include "msg_id.h"            // Include CAN message ID definitions
+#include "uart.h"              // Include UART functions
 
-#include "sensor.h"
-#include "adc.h"
-#include "can.h"
-#include "MSG_ID.h"
-#include "uart.h"
+char str[3];                   // String to store speed as ASCII characters
 
-
-uint16_t get_rpm()
+// Function to read and return speed value
+uint16_t get_speed()
 {
-    // Step 1: Read ADC and convert to speed
     unsigned short int speed;
-    speed = (unsigned short)(read_adc(CHANNEL4) / 10.33);
 
-    // Step 2: Calculate RPM
-    unsigned int rpm = speed * 60;
+    speed = read_adc(CHANNEL4) / 10.23;    // Read analog value and convert to speed
 
-    // Step 3: Convert RPM to ASCII string (max 4 digits)
-    rpm_str[0] = (rpm / 1000) + '0';            // Thousands
-    rpm_str[1] = ((rpm / 100) % 10) + '0';      // Hundreds
-    rpm_str[2] = ((rpm / 10) % 10) + '0';       // Tens
-    rpm_str[3] = (rpm % 10) + '0';              // Ones
-    rpm_str[4] = '\0';                          // Null terminator
+    str[0] = (speed / 10) + '0';           // Convert tens digit to ASCII
+    str[1] = (speed % 10) + '0';           // Convert units digit to ASCII
+    str[2] = '\0';                         // Null-terminate the string
 
-    // Step 4: Send over UART
-    puts("RPM: ");
-    puts(rpm_str);
-    puts("\n\r");
-    return rpm;
+    puts("Speed: ");                       // Print label to UART
+    puts(str);                             // Print speed to UART
+    putch('\n');                           // Print newline for clarity
+    puts("\n\r");                         // Move to new line on terminal
+
+    return speed;                          // Return calculated speed value
 }
 
-/*uint16_t get_engine_temp()
+// Function to read and return current gear position
+unsigned char get_gear_pos()
 {
-    //Implement the engine temperature function
-}*/
-unsigned pre_key = 0x0F;
-IndicatorStatus process_indicator()
-{
-    //Implement the indicator function
-    unsigned char key = read_digital_keypad(STATE_CHANGE);
-    if (key != 0x0f)
+    static char str[8] = "RN12345C";       // Gear characters: R, N, 1?5, Collision
+    static unsigned char index = 1;        // Initial gear index (pointing to 'N')
+
+    unsigned char key = read_digital_keypad(STATE_CHANGE);  // Read key press
+
+    if (key == COLLISION)
     {
-        pre_key = key;
+        index = 7;                         // Set to collision gear ('C')
+    }
+    else if (index == 7 && (key == GEAR_UP || key == GEAR_DOWN))
+    {
+        index = 1;                         // Reset to Neutral if gear key is pressed after collision
+    }
+    else if (key == GEAR_UP)
+    {
+        if (index < 6)                     // Increment gear up to '5'
+        {
+            index++;
+        }
+    }
+    else if (key == GEAR_DOWN)
+    {
+        if (index > 0)                     // Decrement gear down to 'R'
+        {
+            index--;
+        }
     }
 
-    if (pre_key == SWITCH1)  // Left indicator
-    {
-        return e_ind_left;
-    }
-    else if (pre_key == SWITCH3)  // Right indicator
-    {
-        return e_ind_right;
-    }
-    else if (pre_key == SWITCH2)  // Turn off all indicators
-    {
-        return e_ind_off;
-    }
-    
-    
+    return str[index];                     // Return the current gear character
 }

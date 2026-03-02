@@ -1,5 +1,5 @@
-#ifndef SCI_H
-#define SCI_H
+#ifndef UART_H
+#define UART_H
 
 #define RX_PIN					TRISC7
 #define TX_PIN					TRISC6

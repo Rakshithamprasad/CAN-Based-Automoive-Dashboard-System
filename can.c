@@ -39,16 +39,16 @@ void init_can(void) {
     RXFCON0 = 0x00;
 
 
-    //    RXF0EIDH = 0X00;
-    //    RXF0EIDL = 0X00;
-    //    RXF0SIDH = 0X02;
-    //    RXF0SIDL = 0X00;
+       RXF0EIDH = 0X00;
+       RXF0EIDL = 0X00;
+       RXF0SIDH = 0X02;
+       RXF0SIDL = 0X00;
 
     /* Enter CAN module into Loop back mode */
     CAN_SET_OPERATION_MODE_NO_WAIT(e_can_op_mode_normal);
 
     /* Set Receive Mode for buffers */
-    //  RXB0CON = 0x00;
+      RXB0CON = 0x00;
 
     RXB0CONbits.RXM0 = 1;
     RXB0CONbits.RXM1 = 1;
@@ -117,6 +117,5 @@ void can_receive(uint16_t *msg_id, uint8_t *data, uint8_t *len) {
     }
 
     // No data available.
-    // *len = 0;
+     //*len = 0;
 }
-
