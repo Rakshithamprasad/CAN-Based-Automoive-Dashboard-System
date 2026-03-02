@@ -1,34 +1,40 @@
+#include <xc.h>                         
+#include <stdint.h>                      // Include standard integer types
+#include "can.h"                         // Include CAN communication functions
+#include "clcd.h"                        // Include CLCD display functions
+#include "msg_id.h"                      // Include CAN message ID definitions
+#include "message_handler.h"            // Include function to handle received messages
+#include "timer0.h"                      // Include Timer0 configuration functions
 
-#define _XTAL_FREQ 20000000
-#include "adc.h"
-#include "can.h"
-#include "sensor.h"
-#include "MSG_ID.h"
-#include "uart.h"
-
-void init_config(void)
+// Function to initialize LEDs
+static void init_leds() 
 {
-    init_adc();                  // Initialize Analog-to-Digital Converter
-    init_uart();                 // Initialize UART for serial communication
-    init_digital_keypad();       // Initialize digital keypad (gear position input)
-    init_can();                  // Initialize CAN module
+    TRISB = 0x08;                        // Set RB3 as input, rest of PORTB as output
+    PORTB = 0x00;                        // Clear PORTB initially
 }
 
-int main()
+// Function to initialize all peripherals
+static void init_config(void) 
 {
-    init_config();               // Call the init_config function to set up all peripherals
+    init_clcd();                         // Initialize character LCD
+    init_leds();                         // Initialize LED pins
+    // PEIE = 1;                          // Enable peripheral interrupts (commented out)
+    // GIE = 1;                           // Enable global interrupts (commented out)
+    // init_timer0();                    // Initialize Timer0 (commented out)
+    init_can();                          // Initialize CAN communication
 
-    while(1)                     // Infinite loop
+    clcd_print("spd gear rpm ind", LINE1(0));  // Display headers on line 1 of CLCD
+}
+
+// Main function
+void main(void) 
+{
+    init_config();                       // Call peripheral initialization
+
+    while (1) 
     {
-        unsigned short int speed = get_speed();   // Read speed value from sensor
-        can_transmit(SPEED_MSG_ID, &speed, 1);    // Transmit speed over CAN bus
-        __delay_ms(100);              // Delay to avoid flooding the bus
-
-        unsigned char gear = get_gear_pos();               // Get current gear position
-        puts("Gear: ");                                      // Print "Gear: " to UART
-        putch(gear);                                   // Print gear value to UART
-        puts("\n\r");                             // Move to next line on UART
-        can_transmit(GEAR_MSG_ID, &gear, 1);                 // Transmit gear over CAN bus
-        __delay_ms(100);                            // Delay before next loop iteration
+        process_canbus_data();          // Continuously receive and process CAN data
     }
+
+    return;                              // Not required for void main, but safe to include
 }

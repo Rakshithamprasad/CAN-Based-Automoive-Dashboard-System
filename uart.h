@@ -1,5 +1,5 @@
-#ifndef UART_H
-#define UART_H
+#ifndef SCI_H
+#define SCI_H
 
 #define RX_PIN					TRISC7
 #define TX_PIN					TRISC6
@@ -12,3 +12,4 @@ unsigned char getch_with_timeout(unsigned short max_time);
 unsigned char getche(void);
 
 #endif
+
